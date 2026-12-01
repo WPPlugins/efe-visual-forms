@@ -1,0 +1,39 @@
+/*
+ * WP extensions to the storefront storefront (.wpvfb-embed). the original own CSS lives in wpvfb-fp-scoped.css and
+ * the per-form stylesheet added with wp_add_inline_style(); this file covers places where the WP runtime replaces a
+ * the reference builder third-party widget (assets/js/wpvfb-fp-runtime.js) so the original selectors no longer match.
+ */
+
+/* Dropdown icon: the reference builder pads `.has-icon-left .choices__inner` (Choices.js) by 32px. The WP runtime keeps the native
+   <select> (single) or builds .wpvfb-ms (multiple), so give them the same offset — otherwise the icon covers the
+   placeholder ("●ease select"), unlike the builder canvas. */
+.wpvfb-embed .has-icon-left select[data-choices],
+.wpvfb-embed .has-icon-left .wpvfb-ms {
+  padding-left: 32px !important;
+}
+.wpvfb-embed .has-icon-right select[data-choices],
+.wpvfb-embed .has-icon-right .wpvfb-ms {
+  padding-right: 32px !important;
+}
+
+/* Hover states (no inline event handlers in the markup). */
+.wpvfb-embed .wpvfb-promo-btn:hover {
+  transform: scale(1.05);
+}
+.wpvfb-embed .wpvfb-promo-close:hover {
+  opacity: 1 !important;
+}
+.wpvfb-embed .wpvfb-social-link:hover {
+  background-color: rgba(0, 0, 0, 0.05) !important;
+}
+.wpvfb-embed .wpvfb-inline-submit:hover {
+  color: #111827 !important;
+}
+
+/* Checkbox check icon: dark or light depending on the checkbox colour (data-wpvfb-check from the renderer). */
+.wpvfb-embed input[type="checkbox"][data-wpvfb-check="dark"] {
+  --checkbox-svg-icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Cpath fill=%22none%22 stroke=%22%230f172a%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 d=%22M3.2 8.2L6.2 11.2L12.8 4.6%22%2F%3E%3C%2Fsvg%3E");
+}
+.wpvfb-embed input[type="checkbox"][data-wpvfb-check="light"] {
+  --checkbox-svg-icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Cpath fill=%22none%22 stroke=%22%23ffffff%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 d=%22M3.2 8.2L6.2 11.2L12.8 4.6%22%2F%3E%3C%2Fsvg%3E");
+}
