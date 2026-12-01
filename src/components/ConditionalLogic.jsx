@@ -147,7 +147,7 @@ const ConditionalLogic = ({
           {/* Action & Match Sentence Header */}
           <div className="flex items-center gap-2 flex-wrap p-3 bg-slate-50 border border-slate-200/90 rounded-xl text-xs font-semibold text-slate-700">
             <select
-              className="border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white text-xs font-bold text-slate-800 shadow-2xs focus:ring-1 focus:ring-gray-900 focus:border-gray-900 focus:outline-none cursor-pointer"
+              className="border border-slate-200 rounded-lg pl-2.5 !pr-7 py-1.5 bg-white text-xs font-bold text-slate-800 shadow-2xs focus:ring-1 focus:ring-gray-900 focus:border-gray-900 focus:outline-none cursor-pointer"
               value={action}
               onChange={(e) => {
                 if (setIsDirty) setIsDirty(true)
@@ -164,7 +164,7 @@ const ConditionalLogic = ({
             <span>{actionLabel} if</span>
 
             <select
-              className="border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white text-xs font-bold text-slate-800 shadow-2xs focus:ring-1 focus:ring-gray-900 focus:border-gray-900 focus:outline-none cursor-pointer"
+              className="border border-slate-200 rounded-lg pl-2.5 !pr-7 py-1.5 bg-white text-xs font-bold text-slate-800 shadow-2xs focus:ring-1 focus:ring-gray-900 focus:border-gray-900 focus:outline-none cursor-pointer"
               value={logicMatch}
               onChange={(e) => {
                 if (setIsDirty) setIsDirty(true)
@@ -192,7 +192,7 @@ const ConditionalLogic = ({
                   >
                     {/* Field Selector */}
                     <select
-                      className="border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 bg-white shadow-2xs flex-1 min-w-[140px] focus:ring-1 focus:ring-gray-900 focus:border-gray-900 focus:outline-none cursor-pointer"
+                      className="border border-slate-200 rounded-lg pl-2.5 !pr-7 py-1.5 text-xs text-slate-800 bg-white shadow-2xs flex-1 min-w-[140px] focus:ring-1 focus:ring-gray-900 focus:border-gray-900 focus:outline-none cursor-pointer"
                       value={condition.field || condition.fieldId || ''}
                       onChange={(e) => {
                         if (setIsDirty) setIsDirty(true)
@@ -217,7 +217,7 @@ const ConditionalLogic = ({
 
                     {/* Operator Selector */}
                     <select
-                      className="border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 bg-white shadow-2xs w-28 flex-shrink-0 focus:ring-1 focus:ring-gray-900 focus:border-gray-900 focus:outline-none cursor-pointer"
+                      className="border border-slate-200 rounded-lg pl-2.5 !pr-7 py-1.5 text-xs text-slate-800 bg-white shadow-2xs w-32 flex-shrink-0 focus:ring-1 focus:ring-gray-900 focus:border-gray-900 focus:outline-none cursor-pointer"
                       value={condition.operator || 'is'}
                       onChange={(e) => {
                         if (setIsDirty) setIsDirty(true)
@@ -248,7 +248,7 @@ const ConditionalLogic = ({
                           if (conditionField && conditionField.type === 'switch') {
                             return (
                               <select
-                                className="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 bg-white shadow-2xs focus:ring-1 focus:ring-gray-900 focus:border-gray-900 focus:outline-none cursor-pointer"
+                                className="w-full border border-slate-200 rounded-lg pl-2.5 !pr-7 py-1.5 text-xs text-slate-800 bg-white shadow-2xs focus:ring-1 focus:ring-gray-900 focus:border-gray-900 focus:outline-none cursor-pointer"
                                 value={condition.value || ''}
                                 onChange={(e) => {
                                   if (setIsDirty) setIsDirty(true)
@@ -285,7 +285,7 @@ const ConditionalLogic = ({
                           ) {
                             return (
                               <select
-                                className="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 bg-white shadow-2xs focus:ring-1 focus:ring-gray-900 focus:border-gray-900 focus:outline-none cursor-pointer"
+                                className="w-full border border-slate-200 rounded-lg pl-2.5 !pr-7 py-1.5 text-xs text-slate-800 bg-white shadow-2xs focus:ring-1 focus:ring-gray-900 focus:border-gray-900 focus:outline-none cursor-pointer"
                                 value={condition.value || ''}
                                 onChange={(e) => {
                                   if (setIsDirty) setIsDirty(true)
@@ -315,7 +315,7 @@ const ConditionalLogic = ({
                           if (fixed && fixed.length) {
                             return (
                               <select
-                                className="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 bg-white shadow-2xs focus:ring-1 focus:ring-gray-900 focus:border-gray-900 focus:outline-none cursor-pointer"
+                                className="w-full border border-slate-200 rounded-lg pl-2.5 !pr-7 py-1.5 text-xs text-slate-800 bg-white shadow-2xs focus:ring-1 focus:ring-gray-900 focus:border-gray-900 focus:outline-none cursor-pointer"
                                 value={condition.value || ''}
                                 data-testid={`condition-value-${index}`}
                                 onChange={(e) => {

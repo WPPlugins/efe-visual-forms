@@ -106,37 +106,41 @@ export function fieldMargin(fp) {
 
 /** Label: visible?, text, and the inline style of the storefront <label>. */
 export function labelStyle(fp, gs, { textColorFallback } = {}) {
-  const visible = gs.labelPlacement !== 'none' && fp.labelVisibility !== 'hidden'
+  const isCaptcha = fp.type === 'captcha'
+  const isHtml = fp.type === 'html'
+  const visible = gs.labelPlacement !== 'none' && fp.labelVisibility !== 'hidden' && !(isCaptcha && fp.captchaType === 'v3')
   const left = gs.labelPlacement === 'left'
   // Same order as the storefront: the WP label keys (copied by normalizeField into wpvfbLabel*), then the the reference builder
   // field.fontSize / field.lineHeight (label size in the reference builder), then the theme label settings.
   const fsField = !nullish(fp.wpvfbLabelFontSize) ? fp.wpvfbLabelFontSize : fp.fontSize
   const lhField = !nullish(fp.wpvfbLabelLineHeight) ? fp.wpvfbLabelLineHeight : fp.lineHeight
-  const lhValue = !nullish(lhField) && fp.type !== 'static-content' ? lhField : or(gs.labelLineHeight, gs.lineHeight, 1.5)
+  const lhValue = (isCaptcha || isHtml)
+    ? or(gs.labelLineHeight, gs.lineHeight)
+    : (!nullish(lhField) && fp.type !== 'static-content' ? lhField : or(gs.labelLineHeight, gs.lineHeight, 1.5))
   const lm = fp.labelMargin || {}
   return {
     visible,
     left,
     style: {
       color: or(fp.labelTextColor, gs.labelTextColor, textColorFallback || gs.primaryTextColor),
-      fontSize: px(!nullish(fsField) ? fsField : or(gs.labelFontSize, 15)),
-      fontWeight: fp.labelFontWeight !== undefined ? fp.labelFontWeight : or(gs.labelFontWeight, 600),
-      fontStyle: or(fp.labelFontStyle, 'normal'),
+      fontSize: (isCaptcha || isHtml) ? `${gs.fontSize}px` : px(!nullish(fsField) ? fsField : or(gs.labelFontSize, 15)),
+      fontWeight: (isCaptcha || isHtml) ? 500 : (fp.labelFontWeight !== undefined ? fp.labelFontWeight : or(gs.labelFontWeight, 600)),
+      fontStyle: (isCaptcha || isHtml) ? 'normal' : or(fp.labelFontStyle, 'normal'),
       lineHeight: px(lhValue),
       letterSpacing: `${gs.letterSpacing}px`,
       width: left ? 130 : 'auto',
       minWidth: left ? 130 : 'auto',
       maxWidth: left ? 130 : 'none',
-      textAlign: or(fp.labelAlignment, 'left'),
+      textAlign: (isCaptcha || isHtml) ? 'left' : or(fp.labelAlignment, 'left'),
       textDecoration: fp.labelUnderline ? 'underline' : undefined,
       overflowWrap: 'break-word',
       whiteSpace: 'normal',
       display: 'block',
-      marginTop: or(lm.top, 0),
-      marginRight: or(lm.right, 0),
-      marginBottom: lm.bottom !== undefined ? lm.bottom : 10,
-      marginLeft: or(lm.left, 0),
-      ...(fp.labelFontFamily ? { fontFamily: `'${fp.labelFontFamily}', sans-serif` } : {}),
+      marginTop: isCaptcha ? 0 : or(lm.top, 0),
+      marginRight: isCaptcha ? 0 : or(lm.right, 0),
+      marginBottom: isCaptcha ? 4 : (lm.bottom !== undefined ? lm.bottom : 10),
+      marginLeft: isCaptcha ? 0 : or(lm.left, 0),
+      ...(fp.labelFontFamily ? { fontFamily: `${fontStackCss(fp.labelFontFamily)}, sans-serif` } : {}),
     },
   }
 }
@@ -167,7 +171,7 @@ export function descriptionStyle(fp, gs) {
       letterSpacing: `${gs.letterSpacing}px`,
       margin: above ? '0 0 4px 0' : '4px 0 0 0',
       padding: 0,
-      ...(fp.descriptionFontFamily ? { fontFamily: `'${fp.descriptionFontFamily}', sans-serif` } : {}),
+      ...(fp.descriptionFontFamily ? { fontFamily: `${fontStackCss(fp.descriptionFontFamily)}, sans-serif` } : {}),
     },
   }
 }
@@ -255,8 +259,8 @@ export function inputStyle(fp, gs, { iconLeft = false, iconRight = false } = {})
     minHeight: 0,
     margin: 0,
     ...(isSelect ? { appearance: 'auto', WebkitAppearance: 'menulist', backgroundImage: 'none', maxWidth: 'none' } : {}),
-    fontFamily: isEmail && fp.fontFamily ? fp.fontFamily : 'inherit',
-    ...(isEmail && fp.fontFamily ? { '--wpvfb-font': String(fp.fontFamily).replace(/^['"]|['"]$/g, '') } : {}),
+    fontFamily: isEmail && fp.fontFamily ? fontStackCss(fp.fontFamily) : 'inherit',
+    ...(isEmail && fp.fontFamily ? { '--wpvfb-font': fontStackCss(fp.fontFamily) } : {}),
     // The storefront textarea is a flex item (blockified): no inline descender gap below it.
     ...(type === 'textarea' ? { height: `${or(fp.textareaHeight, 100)}px`, resize: 'none', display: 'block' } : {}),
   }
@@ -388,8 +392,8 @@ export function staticContentStyle(fp, gs) {
       // contentEditable turns on overflow-wrap:break-word in Chrome; the published text never breaks inside words.
       overflowWrap: 'normal',
       lineBreak: 'auto',
-      fontFamily: effectiveFont,
-      ...(ffCustom ? { '--wpvfb-font': effectiveFont } : {}),
+      fontFamily: fontStackCss(effectiveFont),
+      ...(ffCustom ? { '--wpvfb-font': fontStackCss(effectiveFont) } : {}),
     },
     customFont: Boolean(ffCustom),
     listIcon: {
@@ -415,14 +419,14 @@ export function sectionStyle(fp, gs) {
     wrapper: { marginBottom: 16, width: fp.width && !/^100(\.0+)?%$/.test(String(fp.width)) ? fp.width : '100%' },
     heading: {
       color: or(fp.labelTextColor, gs.labelTextColor, gs.primaryTextColor),
-      fontFamily: `${or(fp.fontFamily, gs.fontFamily)}, sans-serif`,
+      fontFamily: `${fontStackCss(or(fp.fontFamily, gs.fontFamily))}, sans-serif`,
       fontSize: `${size}px`,
       lineHeight: px(lh),
       letterSpacing: `${or(gs.headingLetterSpacing, gs.letterSpacing)}px`,
       fontWeight: fp.labelFontWeight !== undefined ? fp.labelFontWeight : 400,
       fontStyle: or(fp.labelFontStyle, 'normal'),
       textAlign: fp.labelAlignment || undefined,
-      ...(fp.fontFamily ? { '--wpvfb-font': String(fp.fontFamily).replace(/^['"]|['"]$/g, '') } : {}),
+      ...(fp.fontFamily ? { '--wpvfb-font': fontStackCss(fp.fontFamily) } : {}),
       margin: 0,
     },
     divider: { borderTop: '1px solid #D1D5DB', marginTop: 8, marginBottom: 8, display: 'block', width: '100%' },
@@ -625,13 +629,39 @@ export function radioLabelStyle(fp, gs, base) {
 
 const SYSTEM_FONTS = ['Arial', 'Helvetica', 'Georgia', 'Times New Roman', 'Verdana', 'Trebuchet MS', 'Courier New', 'Lucida Sans', 'Tahoma', 'sans-serif', 'serif', 'monospace', 'inherit']
 
+const SERIF_FONTS = new Set([
+  'Playfair Display', 'Cormorant Garamond', 'Merriweather', 'Lora', 'Libre Baskerville',
+  'PT Serif', 'Crimson Text', 'EB Garamond', 'Bitter', 'Domine', 'Spectral', 'Vollkorn', 'Fraunces',
+])
+const MONO_FONTS = new Set([
+  'JetBrains Mono', 'Fira Code', 'Roboto Mono', 'Source Code Pro', 'IBM Plex Mono', 'Space Mono', 'Inconsolata',
+])
+
+const primaryFontName = (font) => String(font || '').split(',')[0].replace(/['"]/g, '').trim()
+
+/** CSS font-family value with category-appropriate local fallback stack when remote fonts are unavailable. */
+export function fontStackCss(font) {
+  const clean = primaryFontName(font) || 'Arial'
+  if (SERIF_FONTS.has(clean)) return `'${clean}', Georgia, Cambria, 'Times New Roman', Times, serif`
+  if (MONO_FONTS.has(clean)) return `'${clean}', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace`
+  return `'${clean}'`
+}
+
+/** True only when the Pro add-on explicitly enables remote Google Fonts (wp_localize_script serializes booleans as '1' / ''). */
+export function isGoogleFontsEnabled() {
+  if (typeof window === 'undefined') return false
+  if (!window.wpvfbSettings) return true
+  const v = window.wpvfbSettings.googleFontsEnabled
+  return v === true || v === '1' || v === 1 || v === 'true'
+}
+
 /**
  * Loads a form font the way the published form does (render_form: weights 300–900, no italic faces), so italic
  * text is synthesized exactly like on the site and wraps at the same place.
  */
 export function loadFormFont(font) {
-  if (typeof document === 'undefined' || !font) return
-  const clean = String(font).replace(/['"]/g, '').trim()
+  if (typeof document === 'undefined' || !font || !isGoogleFontsEnabled()) return
+  const clean = primaryFontName(font)
   if (!clean || SYSTEM_FONTS.includes(clean)) return
   const href = `https://fonts.googleapis.com/css2?family=${clean.replace(/\s/g, '+')}:wght@300;400;500;600;700;800;900&display=swap`
   if (document.querySelector(`link[href="${href}"]`)) return

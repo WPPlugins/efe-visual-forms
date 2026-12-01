@@ -4,7 +4,7 @@ Tags: contact form, form builder, conditional logic, survey, quiz
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 3.1.0
+Stable tag: 3.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -116,9 +116,7 @@ The service is provided by Google: [Terms of Service](https://policies.google.co
 
 = Google Fonts =
 
-Used only in the form builder (wp-admin) when you choose a Google font for a form or a field, so the builder preview shows that font. The administrator's browser loads the font stylesheet and font files from `https://fonts.googleapis.com` and `https://fonts.gstatic.com`; Google receives the browser's IP address and the requested font names. Published forms do not load Google Fonts; they use the font only if your theme or another plugin already provides it.
-
-The service is provided by Google: [Terms of Service](https://policies.google.com/terms), [Privacy Policy](https://policies.google.com/privacy), [Google Fonts privacy FAQ](https://developers.google.com/fonts/faq/privacy).
+This free plugin does not load Google Fonts in the dashboard or on published forms; custom font selections fall back to local system font stacks unless your theme or a separate add-on already provides the font.
 
 == Source code ==
 
@@ -136,6 +134,11 @@ Bundled third-party libraries (served from the plugin, not from a CDN): Font Awe
 
 == Changelog ==
 
+= 3.1.1 =
+* Improved 1:1 visual consistency between the builder canvas and published forms across rich-text paragraphs, multi-select dropdowns, pill choices, consent checkboxes, FAQ accordions, countdown banners, HTML blocks, date dropdowns and name prefix selects.
+* Added smart local serif and monospace fallback font stacks for custom typography with zero external font CDN requests.
+* Refined layout wrapper output on date dropdown fields for cleaner multi-field form alignment.
+
 = 3.1.0 =
 * Initial public release of EFE Visual Forms.
 * Visual drag-and-drop builder with live preview, multi-column grid sections and templates.
@@ -145,6 +148,9 @@ Bundled third-party libraries (served from the plugin, not from a CDN): Font Awe
 * Shortcode output is escaped with an explicit allow-list of form markup.
 
 == Upgrade Notice ==
+
+= 3.1.1 =
+Improved 1:1 visual alignment between the live form builder preview and published forms, with local typography fallback stacks and zero external font requests.
 
 = 3.1.0 =
 Initial release.

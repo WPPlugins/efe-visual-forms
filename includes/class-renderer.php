@@ -93,6 +93,13 @@ class WPVFB_Renderer {
         );
         $markup = $renderer->render_form();
 
+        // Close the unclosed .relative wrapper emitted by render_date_field (date-dropdown) without touching WPVFB_FP_Renderer parity.
+        $markup = preg_replace(
+            '/(<div class="relative" style="width: [^"]*;">\s*(?:<i [^>]*><\/i>\s*)?<div style="[\s\S]*?OI\s+width:[^"]*">\s*(?:<select\b[\s\S]*?<\/select>\s*){3}<\/div>)/',
+            '$1</div>',
+            $markup
+        );
+
         // Template image paths (/images/...) ship inside the plugin.
         $base = WPVFB_PLUGIN_URL . 'dist/images/';
         $markup = str_replace(
@@ -101,12 +108,19 @@ class WPVFB_Renderer {
             $markup
         );
 
+        $fonts = ! empty( $renderer->google_fonts ) ? array_values( $renderer->google_fonts ) : array();
+        $markup = self::apply_font_fallbacks( $markup, $fonts );
+
         $config = apply_filters( 'wpvfb_runtime_config', self::runtime_config( $normalized['fields'] ), $normalized['fields'], $normalized['settings'] );
 
+        $css = str_replace( array( "url('/images/", 'url("/images/', 'url(/images/' ), array( "url('" . $base, 'url("' . $base, 'url(' . $base ), $renderer->get_inline_css() );
+        $css = self::apply_font_fallbacks( $css, $fonts );
+
         $assets = array(
-            'css'       => str_replace( array( "url('/images/", 'url("/images/', 'url(/images/' ), array( "url('" . $base, 'url("' . $base, 'url(' . $base ), $renderer->get_inline_css() ),
+            'css'       => $css,
             'rich_text' => ! empty( $renderer->needs_rich_text ),
             'recaptcha' => self::recaptcha_key( $normalized['fields'] ),
+            'fonts'     => $fonts,
         );
         $assets = apply_filters( 'wpvfb_form_assets', $assets, $normalized, $form_id );
 
@@ -312,6 +326,38 @@ class WPVFB_Renderer {
     /** Form and field ids are UUID-like; anything else is stripped before it reaches CSS selectors or attributes. */
     private function safe_id( $id ) {
         return preg_replace( '/[^A-Za-z0-9_\-]/', '', (string) $id );
+    }
+
+    /** Prepends category-appropriate local fallback fonts for known serif/monospace families when remote fonts are absent. */
+    private static function apply_font_fallbacks( $text, $fonts ) {
+        if ( '' === $text || empty( $fonts ) ) {
+            return $text;
+        }
+        $serif = array(
+            'Playfair Display', 'Cormorant Garamond', 'Merriweather', 'Lora', 'Libre Baskerville',
+            'PT Serif', 'Crimson Text', 'EB Garamond', 'Bitter', 'Domine', 'Spectral', 'Vollkorn', 'Fraunces',
+        );
+        $mono = array(
+            'JetBrains Mono', 'Fira Code', 'Roboto Mono', 'Source Code Pro', 'IBM Plex Mono', 'Space Mono', 'Inconsolata',
+        );
+        foreach ( (array) $fonts as $raw ) {
+            $clean = trim( str_replace( array( "'", '"' ), '', (string) $raw ) );
+            if ( in_array( $clean, $serif, true ) ) {
+                $stack_css  = "'{$clean}', Georgia, Cambria, 'Times New Roman', Times, serif,";
+                $stack_attr = "&#039;{$clean}&#039;, Georgia, Cambria, &#039;Times New Roman&#039;, Times, serif,";
+            } elseif ( in_array( $clean, $mono, true ) ) {
+                $stack_css  = "'{$clean}', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace,";
+                $stack_attr = "&#039;{$clean}&#039;, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace,";
+            } else {
+                continue;
+            }
+            $text = str_replace(
+                array( "font-family: '{$clean}',", "font-family: &#039;{$clean}&#039;,", "font-family: {$clean}," ),
+                array( 'font-family: ' . $stack_css, 'font-family: ' . $stack_attr, 'font-family: ' . $stack_css ),
+                $text
+            );
+        }
+        return $text;
     }
 
     /** Localized data for wpvfb-fp-runtime.js. */

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: EFE Visual Forms
  * Description: Drag-and-drop visual form builder for WordPress. Build contact forms, surveys and multi-column forms with a live preview and store entries in your own database.
- * Version: 3.1.0
+ * Version: 3.1.1
  * Requires at least: 6.2
  * Requires PHP: 7.4
  * Author: EFE Technology
@@ -18,7 +18,7 @@ if ( ! defined( 'WPINC' ) ) {
     die;
 }
 
-define( 'WPVFB_VERSION', '3.1.0' );
+define( 'WPVFB_VERSION', '3.1.1' );
 define( 'WPVFB_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WPVFB_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 

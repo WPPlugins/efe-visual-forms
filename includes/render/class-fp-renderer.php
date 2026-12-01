@@ -42,6 +42,8 @@ class WPVFB_FP_Renderer {
     public $upload_limit_mb = 3;
     /** True once a rich text (Quill) paragraph field was rendered. */
     public $needs_rich_text = false;
+    /** Custom (non-system) font families referenced by the form or its fields. */
+    public $google_fonts = array();
 
     const COUNTRY_LIST = array(
         'Afghanistan', 'Albania', 'Algeria', 'Andorra', 'Angola', 'Antigua and Barbuda',

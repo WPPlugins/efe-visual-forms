@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { isGoogleFontsEnabled } from '../utils/resolveFieldStyle'
 
 // The published form (the reference builder engine, trait-assembly.php) loads Google fonts with upright weights only:
 //   https://fonts.googleapis.com/css2?family=<Font>:wght@300;400;500;600;700;800;900&display=swap
@@ -18,7 +19,14 @@ export function storefrontFontHref(href) {
 
 function normaliseLink(link) {
   if (!link || link.tagName !== 'LINK') return
-  const next = storefrontFontHref(link.getAttribute('href'))
+  const href = link.getAttribute('href')
+  if (!isGoogleFontsEnabled()) {
+    if (typeof href === 'string' && href.startsWith('https://fonts.googleapis.com/')) {
+      link.remove()
+    }
+    return
+  }
+  const next = storefrontFontHref(href)
   if (!next) return
   if (document.querySelector(`link[href="${next}"]`)) {
     link.remove()

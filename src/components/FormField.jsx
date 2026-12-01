@@ -43,7 +43,7 @@ export const BUILTIN_FIELD_TYPES = [
 const TEXT_INPUT_TYPES = ['text', 'email', 'tel', 'phone', 'url', 'password', 'number']
 
 // Fields whose storefront markup has no field label above the control (they draw their own text, or none).
-const NO_LABEL_TYPES = ['section', 'submit', 'static-content', 'html', 'image', 'hidden', 'consent', 'promo-banner', 'trust-badges', 'faq-accordion', 'countdown-banner']
+const NO_LABEL_TYPES = ['section', 'submit', 'static-content', 'image', 'hidden', 'consent', 'promo-banner', 'trust-badges', 'faq-accordion', 'countdown-banner']
 const nullishValue = (v) => v === undefined || v === null
 // Storefront radio inputs carry no colour variables: unchecked border #71717a, checked border the form primary colour
 // (--color-primary-button-background), black dot — whatever radioSelectedColor says.
@@ -316,6 +316,7 @@ function FormFieldBody({ field, isNested = false }) {
   const [isEditingIcon, setIsEditingIcon] = useState(false)
   const [isInputFocused, setIsInputFocused] = useState(false)
   const [isInputHovered, setIsInputHovered] = useState(false)
+  const [isMultiOpen, setIsMultiOpen] = useState(false)
   
   const labelRef = useRef(null)
   const submitButtonRef = useRef(null)
@@ -418,12 +419,17 @@ function FormFieldBody({ field, isNested = false }) {
     if (field.type === 'submit') return submitStyle(fp, gs).wrapperMargin
     if (field.type === 'static-content') return staticContentStyle(fp, gs).outer.margin
     if (field.type === 'section') return '0px 0px 16px 0px'
+    if (field.type === 'consent') {
+      const m = fp.margin && typeof fp.margin === 'object' ? fp.margin : {}
+      const mb = m.bottom !== undefined && m.bottom !== null && Number(m.bottom) !== 0 ? m.bottom : 24
+      return `${m.top ?? 0}px ${m.right ?? 0}px ${mb}px ${m.left ?? 0}px`
+    }
     if (field.type === 'grid' || containerDef) {
       const m = fp.margin && typeof fp.margin === 'object' ? fp.margin : {}
       return `${m.top ?? 0}px ${m.right ?? 0}px ${m.bottom ?? 0}px ${m.left ?? 0}px`
     }
     // These storefront fields have no outer margin (their own box margins are drawn inside).
-    if (['hidden', 'image', 'promo-banner', 'trust-badges'].includes(field.type)) return '0px'
+    if (['hidden', 'image', 'promo-banner', 'trust-badges', 'faq-accordion', 'countdown-banner'].includes(field.type)) return '0px'
     return fieldMargin(fp)
   })()
 
@@ -511,15 +517,15 @@ function FormFieldBody({ field, isNested = false }) {
     </div>
   )
 
-  const renderConsentText = (text) => {
+  const renderConsentText = (text, accentColor = '#2563EB') => {
     if (!text) return null;
     const parts = text.split(/(\[.*?\]\(.*?\))/g);
     return parts.map((part, i) => {
       const match = part.match(/\[(.*?)\]\((.*?)\)/);
       if (match) {
-        return <a key={i} href={match[2]} target="_blank" rel="noopener noreferrer" className="text-gray-900 underline hover:text-blue-600">{match[1]}</a>;
+        return <a key={i} href={match[2]} target={match[2].startsWith('#') ? undefined : '_blank'} rel={match[2].startsWith('#') ? undefined : 'noopener noreferrer'} style={{ color: accentColor, textDecoration: 'underline', fontWeight: 500 }}>{match[1]}</a>;
       }
-      return <span key={i}>{part}</span>;
+      return <React.Fragment key={i}>{part}</React.Fragment>;
     });
   }
 
@@ -609,6 +615,75 @@ function FormFieldBody({ field, isNested = false }) {
 
     switch (field.type) {
       case 'textarea': {
+        if (Boolean(fp.useRichTextEditor)) {
+          const gRadius = fp.borderRadius !== undefined ? fp.borderRadius : or(gs.inputSettings.borderRadius, 4)
+          const bw = or(gs.inputSettings.borderWidth, 1)
+          const ib = isInputFocused ? focusBorder(fp, gs) : (isInputHovered && viewMode !== 'edit' ? hoverBorder(fp, gs) : or(fp.inputBorderColor, gs.inputBorderColor, '#D1D5DB'))
+          const bg = or(fp.inputBackgroundColor, gs.inputBackgroundColor, '#F9FAFB')
+          const tc = or(fp.textColor, gs.inputTextColor, gs.primaryTextColor, '#000000')
+          const phColor = placeholderColor(fp, gs)
+          const richVal = viewMode === 'preview' ? (previewData[pid] ?? fp.defaultValue ?? '') : (fp.defaultValue || '')
+          const lhPx = `${or(gs.lineHeight, 20)}px`
+          return (
+            <div className="field-container w-full">
+              <div
+                className="quill-wrapper"
+                style={{
+                  border: `${bw}px solid ${ib}`,
+                  borderRadius: `${gRadius}px`,
+                  backgroundColor: bg,
+                  width: baseInput.width,
+                  boxSizing: 'border-box',
+                }}
+              >
+                <div className="ql-toolbar ql-snow" style={{ border: 'none', boxShadow: 'none' }}>
+                  <span className="ql-formats">
+                    <span className="ql-header ql-picker">
+                      <span className="ql-picker-label" tabIndex={-1} role="button">
+                        <svg viewBox="0 0 18 18"><polygon className="ql-stroke" points="7 11 9 13 11 11 7 11" /><polygon className="ql-stroke" points="7 7 9 5 11 7 7 7" /></svg>
+                      </span>
+                    </span>
+                  </span>
+                  <span className="ql-formats">
+                    <button type="button" className="ql-bold" tabIndex={-1}><svg viewBox="0 0 18 18"><path className="ql-stroke" d="M5,4H9.5A2.5,2.5,0,0,1,12,6.5v0A2.5,2.5,0,0,1,9.5,9H5A0,0,0,0,1,5,9V4A0,0,0,0,1,5,4Z" /><path className="ql-stroke" d="M5,9h5.5A2.5,2.5,0,0,1,13,11.5v0A2.5,2.5,0,0,1,10.5,14H5a0,0,0,0,1,0,0V9A0,0,0,0,1,5,9Z" /></svg></button>
+                    <button type="button" className="ql-italic" tabIndex={-1}><svg viewBox="0 0 18 18"><line className="ql-stroke" x1="7" x2="13" y1="4" y2="4" /><line className="ql-stroke" x1="5" x2="11" y1="14" y2="14" /><line className="ql-stroke" x1="8" x2="10" y1="14" y2="4" /></svg></button>
+                    <button type="button" className="ql-underline" tabIndex={-1}><svg viewBox="0 0 18 18"><path className="ql-stroke" d="M5,3V9a4.012,4.012,0,0,0,4,4H9a4.012,4.012,0,0,0,4-4V3" /><rect className="ql-fill" height="1" rx="0.5" ry="0.5" width="12" x="3" y="15" /></svg></button>
+                  </span>
+                  <span className="ql-formats">
+                    <button type="button" className="ql-link" tabIndex={-1}><svg viewBox="0 0 18 18"><line className="ql-stroke" x1="7" x2="11" y1="7" y2="11" /><path className="ql-even ql-stroke" d="M8.9,4.577a3.476,3.476,0,0,1,.36,4.679A3.476,3.476,0,0,1,4.577,8.9C3.185,7.5,2.035,6.4,4.217,4.217S7.5,3.185,8.9,4.577Z" /><path className="ql-even ql-stroke" d="M13.423,9.1a3.476,3.476,0,0,0-4.679-.36,3.476,3.476,0,0,0,.36,4.679c1.392,1.392,2.5,2.542,4.679.36S14.815,10.5,13.423,9.1Z" /></svg></button>
+                  </span>
+                  <span className="ql-formats">
+                    <button type="button" className="ql-list" value="ordered" tabIndex={-1}><svg viewBox="0 0 18 18"><line className="ql-stroke" x1="7" x2="15" y1="4" y2="4" /><line className="ql-stroke" x1="7" x2="15" y1="9" y2="9" /><line className="ql-stroke" x1="7" x2="15" y1="14" y2="14" /><line className="ql-stroke ql-thin" x1="2.5" x2="4.5" y1="5.5" y2="5.5" /><path className="ql-fill" d="M3.5,6A0.5,0.5,0,0,1,3,5.5V3.085l-0.276.138A0.5,0.5,0,0,1,2.053,3c-0.124-.247-0.023-0.324.224-0.447l1-.5A0.5,0.5,0,0,1,4,2.5v3A0.5,0.5,0,0,1,3.5,6Z" /><path className="ql-stroke ql-thin" d="M4.5,10.5h-2c0-.234,1.85-1.076,1.85-2.234A0.959,0.959,0,0,0,3.5,8a0.778,0.778,0,0,0-.7.4" /><path className="ql-stroke ql-thin" d="M2.5,14.846a0.959,0.959,0,0,0,1.85-.109A0.7,0.7,0,0,0,3.75,14a0.688,0.688,0,0,0,.6-0.736,0.959,0.959,0,0,0-1.85-.109" /></svg></button>
+                    <button type="button" className="ql-list" value="bullet" tabIndex={-1}><svg viewBox="0 0 18 18"><line className="ql-stroke" x1="6" x2="15" y1="4" y2="4" /><line className="ql-stroke" x1="6" x2="15" y1="9" y2="9" /><line className="ql-stroke" x1="6" x2="15" y1="14" y2="14" /><line className="ql-stroke" x1="3" x2="3" y1="4" y2="4" /><line className="ql-stroke" x1="3" x2="3" y1="9" y2="9" /><line className="ql-stroke" x1="3" x2="3" y1="14" y2="14" /></svg></button>
+                  </span>
+                  <span className="ql-formats">
+                    <button type="button" className="ql-clean" tabIndex={-1}><svg viewBox="0 0 18 18"><line className="ql-stroke" x1="5" x2="13" y1="3" y2="3" /><line className="ql-stroke" x1="6" x2="9.35" y1="12" y2="3" /><line className="ql-stroke" x1="11" x2="15" y1="11" y2="15" /><line className="ql-stroke" x1="15" x2="11" y1="11" y2="15" /><rect className="ql-fill" height="1" rx="0.5" ry="0.5" width="7" x="2" y="14" /></svg></button>
+                  </span>
+                </div>
+                <div className="ql-container ql-snow" style={{ border: 'none', borderTop: `1px solid ${ib}` }}>
+                  {viewMode === 'preview' ? (
+                    <div
+                      className="ql-editor"
+                      contentEditable
+                      suppressContentEditableWarning
+                      onFocus={() => setIsInputFocused(true)}
+                      onBlur={() => setIsInputFocused(false)}
+                      onInput={(e) => setPreviewData({ [pid]: e.currentTarget.textContent || '' })}
+                      style={{ fontSize: `${gs.fontSize}px`, lineHeight: 1.42, letterSpacing: `${gs.letterSpacing}px`, padding: '12px 15px', color: tc, minHeight: `${Math.round(Number(or(gs.fontSize, 14)) * 1.42) + 24}px` }}
+                    />
+                  ) : (
+                    <div
+                      className="ql-editor"
+                      style={{ fontSize: `${gs.fontSize}px`, lineHeight: 1.42, letterSpacing: `${gs.letterSpacing}px`, padding: '12px 15px', color: richVal ? tc : phColor }}
+                    >
+                      <p style={{ margin: 0, padding: 0, lineHeight: 1.42 }}>{richVal || placeholderText}</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )
+        }
         // The storefront textarea has no icon (the reference builder embed): same here, so icons never shift the text.
         return (
           <div className="relative w-full">
@@ -646,6 +721,168 @@ function FormFieldBody({ field, isNested = false }) {
       case 'select':
       case 'dropdown': {
         const isMultiSelect = Boolean(field.isMulti ?? field.multiSelect)
+
+        if (isMultiSelect) {
+          const defVals = Array.isArray(fp.defaultValue)
+            ? fp.defaultValue.map(String)
+            : (fp.defaultValue !== undefined && fp.defaultValue !== null && fp.defaultValue !== '' ? [String(fp.defaultValue)] : [])
+          const selectedVals = viewMode === 'preview'
+            ? (Array.isArray(previewData[pid]) ? previewData[pid].map(String) : defVals)
+            : defVals
+          const allOpts = (field.options || []).map((opt) => ({ value: String(getOptionValue(opt)), label: getOptionLabel(opt) }))
+          const selectedItems = allOpts.filter((o) => selectedVals.includes(o.value))
+          const toggleVal = (val) => {
+            if (viewMode !== 'preview') return
+            const next = selectedVals.includes(val) ? selectedVals.filter((v) => v !== val) : [...selectedVals, val]
+            setPreviewData({ [pid]: next })
+          }
+          return (
+            <div className="relative w-full">
+              {renderFieldIcon('left')}
+              <div
+                className="wpvfb-ms"
+                role="combobox"
+                aria-expanded={isMultiOpen}
+                onClick={() => viewMode === 'preview' && setIsMultiOpen((o) => !o)}
+                onMouseEnter={() => setIsInputHovered(true)}
+                onMouseLeave={() => setIsInputHovered(false)}
+                style={{
+                  ...inputCommonStyle,
+                  appearance: undefined,
+                  WebkitAppearance: undefined,
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  gap: 6,
+                  minHeight: 38,
+                  cursor: 'pointer',
+                  position: 'relative',
+                  paddingLeft: hasIcon && iconSide === 'left' ? 32 : 8,
+                  paddingRight: hasIcon && iconSide === 'right' ? 32 : 30,
+                  paddingTop: 8,
+                  paddingBottom: 8,
+                }}
+              >
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+                  {selectedItems.length === 0 ? (
+                    <span style={{ opacity: 0.6 }}>{placeholderText}</span>
+                  ) : (
+                    selectedItems.map((o) => (
+                      <span
+                        key={o.value}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 4,
+                          padding: '2px 4px 2px 8px',
+                          borderRadius: 4,
+                          background: gs.primaryColor || '#2563EB',
+                          color: '#FFFFFF',
+                          fontSize: 12,
+                          lineHeight: '18px',
+                        }}
+                      >
+                        {o.label}
+                        <button
+                          type="button"
+                          tabIndex={-1}
+                          aria-label={`Remove ${o.label}`}
+                          onClick={(e) => {
+                            e.preventDefault()
+                            e.stopPropagation()
+                            toggleVal(o.value)
+                          }}
+                          style={{
+                            background: 'transparent',
+                            border: 'none',
+                            color: 'inherit',
+                            cursor: 'pointer',
+                            padding: '0 4px',
+                            fontSize: 14,
+                            lineHeight: 1,
+                            minHeight: 0,
+                          }}
+                        >
+                          ×
+                        </button>
+                      </span>
+                    ))
+                  )}
+                </div>
+                <span
+                  aria-hidden="true"
+                  style={{
+                    position: 'absolute',
+                    right: 10,
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    pointerEvents: 'none',
+                    fontSize: 12,
+                    opacity: 0.6,
+                  }}
+                >
+                  ▾
+                </span>
+                {viewMode === 'preview' && isMultiOpen && (
+                  <div
+                    role="listbox"
+                    aria-multiselectable="true"
+                    onClick={(e) => e.stopPropagation()}
+                    style={{
+                      position: 'absolute',
+                      left: -1,
+                      right: -1,
+                      top: 'calc(100% + 4px)',
+                      background: '#FFFFFF',
+                      border: '1px solid #D1D5DB',
+                      borderRadius: 6,
+                      boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)',
+                      maxHeight: 240,
+                      overflow: 'auto',
+                      zIndex: 50,
+                      padding: '4px 0',
+                      cursor: 'default',
+                    }}
+                  >
+                    {allOpts.map((o) => {
+                      const on = selectedVals.includes(o.value)
+                      return (
+                        <div
+                          key={o.value}
+                          role="option"
+                          aria-selected={on}
+                          onClick={() => toggleVal(o.value)}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            padding: '8px 12px',
+                            fontSize: 14,
+                            color: '#111827',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <span>{o.label}</span>
+                          {on && <span style={{ color: gs.primaryColor || '#2563EB', fontWeight: 700 }}>✓</span>}
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+              {viewMode === 'edit' && isEditingIcon && (
+                <InlineIconEditor
+                  field={field}
+                  isOpen={isEditingIcon}
+                  onClose={() => setIsEditingIcon(false)}
+                  onUpdate={(updates) => updateField(field.id, updates)}
+                  anchorRef={iconRef}
+                  setIsDirty={useFormStore.getState().setIsDirty}
+                />
+              )}
+            </div>
+          )
+        }
 
         return (
           <div className="relative w-full">
@@ -907,7 +1144,7 @@ function FormFieldBody({ field, isNested = false }) {
       case 'radio': {
         const rawCols = field.radioRowColumns || field.choiceColumns || 1
         const cols = rawCols === 'inline' ? 'inline' : (parseInt(rawCols) || 1)
-        const style = field.choiceStyle || (fp.radioStyle === 'pills' ? 'pill' : fp.radioStyle) || 'standard'
+        const style = field.choiceStyle || fp.radioStyle || 'standard'
         const containerClass =
           cols === 'inline' || style === 'pill'
             ? 'flex flex-wrap gap-2'
@@ -1188,6 +1425,8 @@ function FormFieldBody({ field, isNested = false }) {
         }
         if (dType === 'date-dropdown') {
           const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+          const curYear = new Date().getUTCFullYear()
+          const ddStyle = { ...boxStyle, textAlign: 'center', appearance: 'auto', WebkitAppearance: 'menulist', backgroundImage: 'none', maxWidth: 'none' }
           return (
             <div className="relative" style={{ width: '100%' }}>
               {icon}
@@ -1195,10 +1434,11 @@ function FormFieldBody({ field, isNested = false }) {
                 {parts.map((part) => {
                   const k = keyOf(part)
                   return (
-                    <select key={k} disabled={disabled} className="border" style={boxStyle} defaultValue={dv[k] || ''}>
+                    <select key={k} disabled={disabled} className="border" style={ddStyle} defaultValue={dv[k] || ''}>
                       <option value="">{part}</option>
                       {k === 'month' && months.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
                       {k === 'day' && Array.from({ length: 31 }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}
+                      {k === 'year' && Array.from({ length: 100 }, (_, i) => <option key={curYear - i} value={curYear - i}>{curYear - i}</option>)}
                     </select>
                   )
                 })}
@@ -1224,9 +1464,20 @@ function FormFieldBody({ field, isNested = false }) {
           </div>
         )
       }
-      case 'captcha':
+      case 'captcha': {
+        if (fp.captchaType === 'v3' || fp.captchaType === 'invisible') {
+          return viewMode === 'edit' ? (
+            <div data-canvas-chrome="true" className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-dashed border-gray-200 bg-gray-50/70 text-[11px] text-gray-500">
+              <Shield className="w-3.5 h-3.5 text-emerald-600" />
+              <span>reCAPTCHA ({fp.captchaType})</span>
+            </div>
+          ) : null
+        }
         return (
-          <div className="flex items-center justify-between border border-gray-200 bg-gray-50/50 p-3 rounded-lg max-w-xs text-gray-600">
+          <div
+            {...(!fp.siteKey ? { 'data-canvas-chrome': 'true' } : {})}
+            className="flex items-center justify-between border border-gray-200 bg-gray-50/50 p-3 rounded-lg max-w-xs text-gray-600"
+          >
             <div className="flex items-center gap-2 text-xs">
               <input type="checkbox" disabled={disabled} className="w-4 h-4 rounded text-gray-900 focus:ring-gray-900" />
               <span className="font-semibold">I'm not a robot</span>
@@ -1237,6 +1488,7 @@ function FormFieldBody({ field, isNested = false }) {
             </div>
           </div>
         )
+      }
       case 'switch': {
         // Storefront switch (render_switch_field): 44×24 track, 20px thumb; "card" style puts the label, description
         // and price inside a bordered card (no field label above it).
@@ -1423,17 +1675,12 @@ function FormFieldBody({ field, isNested = false }) {
         )
       }
       case 'html': {
-        // Rendered like the reference builder: the HTML itself, or the field label + a hint while it is still empty.
         const htmlSource = field.htmlContent || field.content || ''
         return (
           <div className="w-full" data-html-field="true">
-            {!htmlSource && field.labelVisibility !== 'hidden' && (
-              <label className="block text-sm font-medium mb-2" style={{ color: settings.labelColor || '#374151' }}>
-                {field.label || field.name || 'HTML Field'}
-              </label>
-            )}
             <div
               className="w-full wpvfb-html-content"
+              style={{ fontSize: 14 }}
               dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(ksesPost(htmlSource || '<p>Enter your HTML content</p>')) }}
             />
           </div>
@@ -1498,7 +1745,7 @@ function FormFieldBody({ field, isNested = false }) {
           <div className="grid relative w-full" style={{ gridTemplateColumns: isMobile ? '1fr' : `repeat(${count}, minmax(0, 1fr))`, gap: 8, minWidth: 0 }}>
             {visible('prefix') && (
               <div className="relative w-full">
-                <select disabled={disabled} className="w-full border focus:outline-none" style={nameInput}>
+                <select disabled={disabled} className="w-full border focus:outline-none" style={{ ...nameInput, appearance: 'auto', WebkitAppearance: 'menulist', backgroundImage: 'none', maxWidth: 'none' }}>
                   <option value="">{sub.prefix?.placeholder || 'Select Prefix'}</option>
                   {(fp.prefixOptions || []).map((o, i) => <option key={i} value={o.value}>{o.label}</option>)}
                 </select>
@@ -1564,48 +1811,84 @@ function FormFieldBody({ field, isNested = false }) {
           </div>
         )
       }
-      case 'consent':
+      case 'consent': {
+        const accentColor = or(fp.accentColor, gs.checkboxSelectedColor, gs.primaryColor, '#2563EB')
+        const isChecked = viewMode === 'preview' ? Boolean(previewData[pid]) : Boolean(fp.defaultChecked)
+        const isReq = fp.required !== false
         return (
-          <div className="flex items-start gap-3">
-            <input 
-              type="checkbox" 
-              className="mt-1 w-4 h-4 rounded border-gray-300 text-gray-900 focus:ring-gray-900"
+          <label style={{ display: 'flex', alignItems: 'flex-start', gap: 12, cursor: 'pointer', userSelect: 'none', margin: 0 }}>
+            <input
+              type="checkbox"
               disabled={disabled}
-              checked={viewMode === 'preview' ? (previewData[pid] || false) : false}
+              checked={isChecked}
               onChange={(e) => viewMode === 'preview' && setPreviewData({ [pid]: e.target.checked })}
+              style={{
+                appearance: 'auto',
+                WebkitAppearance: 'checkbox',
+                width: 18,
+                height: 18,
+                minWidth: 18,
+                minHeight: 18,
+                margin: '2px 0 0 0',
+                accentColor,
+                cursor: 'pointer',
+                flexShrink: 0,
+                borderRadius: 4,
+                boxShadow: 'none',
+              }}
             />
-            <div className="text-sm text-gray-700 leading-relaxed">
-              {renderConsentText(field.consentText || 'I agree to the [Terms of Service](/terms) and [Privacy Policy](/privacy)')}
-            </div>
-          </div>
-        );
+            <span style={{ fontSize: `${or(gs.fontSize, 14)}px`, color: or(fp.textColor, gs.primaryTextColor, '#334155'), lineHeight: 1.5 }}>
+              {renderConsentText(fp.consentText || 'I agree to the [Terms of Service](#) and [Privacy Policy](#).', accentColor)}
+              {isReq && (
+                <>
+                  {' '}
+                  <span style={{ color: '#EF4444', fontWeight: 600 }}>*</span>
+                </>
+              )}
+            </span>
+          </label>
+        )
+      }
       case 'promo-banner':
         return <PromoBannerPreview field={fp} />
       case 'trust-badges':
         return <TrustBadgesPreview field={fp} />
-      case 'faq-accordion':
+      case 'faq-accordion': {
+        const activeColor = or(fp.themeColor, '#3B82F6')
+        const items = Array.isArray(fp.faqItems) && fp.faqItems.length > 0
+          ? fp.faqItems
+          : [
+              { question: 'What is your return policy?', answer: 'We offer a 30-day money-back guarantee on all products.' },
+              { question: 'How long does shipping take?', answer: 'Shipping usually takes 3 to 5 business days.' },
+            ]
         return (
-          <div className="space-y-2">
-            {(field.faqItems || [
-              { question: 'What is your return policy?', answer: 'You can return items within 30 days.' },
-              { question: 'How long does shipping take?', answer: 'Standard shipping takes 5-7 business days.' },
-            ]).map((item, idx) => (
-              <div key={idx} className="border border-slate-200 rounded-lg overflow-hidden">
-                <button
-                  type="button"
-                  onClick={() => viewMode === 'preview' && setActiveAccordion(activeAccordion === idx ? -1 : idx)}
-                  className="w-full px-4 py-3 text-left text-sm font-medium text-slate-700 flex items-center justify-between hover:bg-slate-50 transition-colors"
-                >
-                  {item.question}
-                  <ChevronDown className={`w-4 h-4 transition-transform ${activeAccordion === idx ? 'rotate-180' : ''}`} />
-                </button>
-                {activeAccordion === idx && <div className="px-4 py-3 text-sm text-slate-600 border-t border-slate-100 bg-slate-50">{item.answer}</div>}
-              </div>
-            ))}
+          <div className="wpvfb-faq-accordion-wrapper" style={{ padding: '8px 0', width: '100%', boxSizing: 'border-box' }}>
+            {items.map((item, idx) => {
+              const open = activeAccordion === idx
+              return (
+                <div key={idx} style={{ border: `1px solid ${open ? activeColor : '#E5E7EB'}`, borderRadius: 8, marginBottom: 8, overflow: 'hidden', backgroundColor: '#FFFFFF' }}>
+                  <button
+                    type="button"
+                    onClick={() => viewMode === 'preview' && setActiveAccordion(open ? -1 : idx)}
+                    style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px', background: 'transparent', border: 'none', textAlign: 'left', fontSize: 14, fontWeight: 600, lineHeight: 'normal', color: '#1F2937', cursor: 'pointer', outline: 'none', margin: 0 }}
+                  >
+                    <span>{item?.question || ''}</span>
+                    <i className="fas fa-chevron-down" style={{ fontSize: 12, color: open ? activeColor : '#9CA3AF', transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s, color 0.2s' }} />
+                  </button>
+                  {open && (
+                    <div
+                      style={{ padding: '14px 16px', fontSize: 13, color: '#4B5563', lineHeight: 1.5, borderTop: '1px solid #F3F4F6', backgroundColor: '#FAFAFA' }}
+                      dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(ksesPost(String(item?.answer || ''))) }}
+                    />
+                  )}
+                </div>
+              )
+            })}
           </div>
-        );
+        )
+      }
       case 'countdown-banner':
-        return <CountdownBannerPreview field={field} />
+        return <CountdownBannerPreview field={fp} />
       default: {
         const val = previewData[pid] || ''
         if (!TEXT_INPUT_TYPES.includes(field.type)) return null
@@ -2014,7 +2297,7 @@ function FormFieldBody({ field, isNested = false }) {
                   mode="label"
                   viewMode={viewMode}
                   displayStyle={field.type === 'radio' ? radioLabelStyle(fp, gs, lab.style) : typeDef && typeof typeDef.labelStyle === 'function' ? typeDef.labelStyle(lab.style, { fp, gs }) : lab.style}
-                  displayText={labelText(fp)}
+                  displayText={labelText(fp, field.type === 'html' ? 'HTML Field' : field.type === 'captcha' ? 'reCAPTCHA' : undefined)}
                   asteriskColor={asteriskColor(fp, gs)}
                   onUpdate={(updates) => updateField(field.id, updates)}
                   setIsDirty={useFormStore.getState().setIsDirty}

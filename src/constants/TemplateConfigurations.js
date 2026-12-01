@@ -11579,8 +11579,8 @@ export const TEMPLATE_CONFIGURATIONS = {
     }
   },
   "newsletter-style-1": {
-    "name": "Dawn Minimal Inline Newsletter",
-    "description": "Ultra-clean minimalist newsletter subscription form matching modern store themes with inline submit arrow",
+    "name": "Minimal Inline Newsletter",
+    "description": "Ultra-clean minimalist newsletter subscription form matching modern WordPress themes with inline submit arrow",
     "category": "newsletter",
     "preview": "bg-white",
     "previewImage": "/images/template/newsletter-style-1.webp",
@@ -11742,7 +11742,7 @@ export const TEMPLATE_CONFIGURATIONS = {
   },
   "newsletter-style-2": {
     "name": "Luxury Boutique VIP Newsletter",
-    "description": "High-end pill-shaped newsletter subscription form for luxury, boutique, and jewelry stores",
+    "description": "High-end pill-shaped newsletter subscription form for luxury, boutique, and jewelry brands",
     "category": "newsletter",
     "preview": "bg-slate-50",
     "previewImage": "/images/template/newsletter-style-2.webp",

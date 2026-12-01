@@ -97,6 +97,8 @@ export function CountdownBannerPreview({ field }) {
         color: textCol,
         borderRadius: `${field.borderRadius !== undefined ? field.borderRadius : 8}px`,
         padding: '12px 16px',
+        marginTop: 8,
+        marginBottom: 12,
         gap: 12,
         boxSizing: 'border-box',
       }}

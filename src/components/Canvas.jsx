@@ -9,7 +9,7 @@ import FormField from './FormField'
 import { useFormStore } from '../store/useFormStore'
 import { applyFilters, Slot, useRegistryVersion } from '../extensions/registry'
 import { shouldFieldBeVisible } from '../utils/evaluateConditions'
-import { loadFormFont } from '../utils/resolveFieldStyle'
+import { loadFormFont, fontStackCss } from '../utils/resolveFieldStyle'
 
 export default function Canvas() {
   useRegistryVersion()
@@ -33,7 +33,7 @@ export default function Canvas() {
     }
     // The form font for the canvas typography rules in index.css.
     const font = (settings?.fontFamily || 'Arial').replace(/['"]/g, '')
-    document.documentElement.style.setProperty('--wpvfb-canvas-font', `'${font}'`)
+    document.documentElement.style.setProperty('--wpvfb-canvas-font', fontStackCss(font))
   }, [settings?.fontFamily])
 
   const { setNodeRef } = useDroppable({

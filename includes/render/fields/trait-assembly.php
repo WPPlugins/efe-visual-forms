@@ -153,6 +153,7 @@ trait WPVFB_FP_Assembly {
         if ( $J::is_array( $fields ) ) {
             $this->assembly_scan_fonts( $fields, $system_fonts_list, $custom_google_fonts );
         }
+        $this->google_fonts = array_values( array_unique( $custom_google_fonts ) );
 
 
         $submit_font_size = $J::str( $J::or_( $g( 'fontSize' ), 14 ) ) . 'px';

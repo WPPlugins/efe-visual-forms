@@ -185,6 +185,10 @@ body.wpvfb-builder-active #wpvfb-builder-root > div {
         }
         /* The image editor's click target must not change the image's layout (inline-block adds a line box). */
         .preview-area .inline-image-editor-trigger { display: block; }
+        .preview-area .wpvfb-html-content,
+        .preview-area .wpvfb-html-content * {
+          font-size: 14px;
+        }
         /* Builder Tailwind preflight makes svg/img blocks; inside author HTML (static content, HTML field) they are
            inline on the published form. */
         .preview-area [data-static-content] :is(svg, img, video, canvas),

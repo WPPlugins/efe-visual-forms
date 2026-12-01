@@ -18,6 +18,40 @@ const selectionInside = (el) => {
   return el.contains(range.commonAncestorContainer) ? range : null;
 };
 
+const rangeOffsets = (el, range) => {
+  if (!el || !range) return null;
+  const pre = document.createRange();
+  pre.selectNodeContents(el);
+  pre.setEnd(range.startContainer, range.startOffset);
+  const start = pre.toString().length;
+  const end = start + range.toString().length;
+  return end > start ? { start, end } : null;
+};
+
+const restoreOffsets = (el, offsets) => {
+  if (!el || !offsets || offsets.end <= offsets.start) return null;
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  let pos = 0, startNode = null, startOff = 0, endNode = null, endOff = 0, node;
+  while ((node = walker.nextNode())) {
+    const nextPos = pos + node.nodeValue.length;
+    if (!startNode && offsets.start <= nextPos) {
+      startNode = node;
+      startOff = offsets.start - pos;
+    }
+    if (!endNode && offsets.end <= nextPos) {
+      endNode = node;
+      endOff = offsets.end - pos;
+      break;
+    }
+    pos = nextPos;
+  }
+  if (!startNode || !endNode) return null;
+  const r = document.createRange();
+  r.setStart(startNode, startOff);
+  r.setEnd(endNode, endOff);
+  return r;
+};
+
 export default function InlineContentEditor({ isOpen, onClose, field, onUpdate, anchorRef, setIsDirty }) {
   // the reference builder keys (fontSize, textColor, textAlign, textStyle{}, fontFamily, lineHeight) are what the storefront reads;
   // the older content* keys are read as a fallback for forms saved before.
@@ -43,14 +77,28 @@ export default function InlineContentEditor({ isOpen, onClose, field, onUpdate, 
   const [position, setPosition] = useState({ top: 0, left: 0 });
   // Last selection inside the content, restored before a toolbar command (inputs in the toolbar take the focus).
   const savedRange = useRef(null);
+  const savedOffsets = useRef(null);
+  const restoringSelection = useRef(false);
 
   useEffect(() => {
     if (!isOpen) return undefined;
     const track = () => {
-      const r = selectionInside(anchorRef?.current);
-      if (r) savedRange.current = r.cloneRange();
+      if (restoringSelection.current) return;
+      const el = anchorRef?.current;
+      const r = selectionInside(el);
+      if (r) {
+        savedRange.current = r.cloneRange();
+        savedOffsets.current = rangeOffsets(el, r);
+      } else if (el && document.activeElement === el) {
+        const sel = window.getSelection();
+        if (sel && sel.rangeCount > 0 && sel.isCollapsed && el.contains(sel.getRangeAt(0).commonAncestorContainer)) {
+          savedRange.current = null;
+          savedOffsets.current = null;
+        }
+      }
     };
     document.addEventListener('selectionchange', track);
+    track();
     return () => document.removeEventListener('selectionchange', track);
   }, [isOpen, anchorRef]);
 
@@ -61,6 +109,7 @@ export default function InlineContentEditor({ isOpen, onClose, field, onUpdate, 
     const el = anchorRef?.current;
     if (el && (document.activeElement === el || el.contains(document.activeElement))) el.blur();
     savedRange.current = null;
+    savedOffsets.current = null;
     onClose();
   };
 
@@ -82,20 +131,43 @@ export default function InlineContentEditor({ isOpen, onClose, field, onUpdate, 
    */
   const execOnSelection = (command, value = null) => {
     const el = anchorRef?.current;
+    if (!el) return false;
     let range = selectionInside(el);
-    if (!range && savedRange.current && el && el.contains(savedRange.current.commonAncestorContainer) && !savedRange.current.collapsed) {
+    if (!range && savedRange.current && el.contains(savedRange.current.commonAncestorContainer) && !savedRange.current.collapsed) {
       range = savedRange.current;
+    }
+    if (!range && savedOffsets.current) {
+      range = restoreOffsets(el, savedOffsets.current);
+    }
+    if (!range) return false;
+    const prevToolbarInput =
+      toolbarRef.current &&
+      document.activeElement &&
+      toolbarRef.current.contains(document.activeElement) &&
+      (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA')
+        ? document.activeElement
+        : null;
+    restoringSelection.current = true;
+    try {
+      if (document.activeElement !== el) el.focus({ preventScroll: true });
       const sel = window.getSelection();
       sel.removeAllRanges();
       sel.addRange(range);
+    } finally {
+      restoringSelection.current = false;
     }
-    if (!range) return false;
-    el.focus({ preventScroll: true });
     try { document.execCommand('styleWithCSS', false, true); } catch (e) { /* not supported */ }
     document.execCommand(command, false, value);
     const after = selectionInside(el);
-    if (after) savedRange.current = after.cloneRange();
+    if (after) {
+      savedRange.current = after.cloneRange();
+      savedOffsets.current = rangeOffsets(el, after);
+    }
     if (setIsDirty) setIsDirty(true);
+    if (prevToolbarInput) {
+      onUpdate({ content: el.innerHTML });
+      prevToolbarInput.focus({ preventScroll: true });
+    }
     return true;
   };
   // Toolbar buttons must not take the focus (the selection in the content would be lost).
@@ -121,6 +193,7 @@ export default function InlineContentEditor({ isOpen, onClose, field, onUpdate, 
     const handler = (e) => {
       if (toolbarRef.current && !toolbarRef.current.contains(e.target) && !anchorRef?.current?.contains(e.target)) {
         savedRange.current = null;
+        savedOffsets.current = null;
         onClose();
       }
     };

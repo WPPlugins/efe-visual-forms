@@ -98,6 +98,14 @@ class WPVFB_Plugin {
             '5.15.4'
         );
 
+        // Quill Snow (same vendored 2.0.3 stylesheet as the storefront) so rich-text paragraph previews match 1:1.
+        wp_enqueue_style(
+            'wpvfb-quill',
+            WPVFB_PLUGIN_URL . 'assets/vendor/quill/quill.snow.css',
+            array(),
+            '2.0.3'
+        );
+
         // WordPress media library (wp.media) for the image, column and form background editors.
         wp_enqueue_media();
 
@@ -115,11 +123,13 @@ class WPVFB_Plugin {
             apply_filters(
                 'wpvfb_builder_settings',
                 array(
-                    'apiUrl'     => esc_url_raw( rest_url( WPVFB_API::REST_NAMESPACE ) ),
-                    'nonce'      => wp_create_nonce( 'wp_rest' ),
-                    'pluginUrl'  => esc_url_raw( WPVFB_PLUGIN_URL ),
+                    'apiUrl'             => esc_url_raw( rest_url( WPVFB_API::REST_NAMESPACE ) ),
+                    'nonce'              => wp_create_nonce( 'wp_rest' ),
+                    'pluginUrl'          => esc_url_raw( WPVFB_PLUGIN_URL ),
                     // Default recipient for new notifications and the "Send test email" address.
-                    'adminEmail' => sanitize_email( get_option( 'admin_email' ) ),
+                    'adminEmail'         => sanitize_email( get_option( 'admin_email' ) ),
+                    // Standalone Free never makes unconsented remote font requests (WordPress.org compliance).
+                    'googleFontsEnabled' => false,
                 )
             )
         );
