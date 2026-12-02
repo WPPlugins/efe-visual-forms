@@ -143,6 +143,7 @@ export default function App() {
 
   const [isLogicClosing, setIsLogicClosing] = useState(false)
   const logicSidebarRef = React.useRef(null)
+  const builderHeaderRef = React.useRef(null)
 
   /** Field logic drawer: writes the four flat keys only and removes the nested conditionalLogic copy (logicPatch). */
   const writeFieldLogic = (fieldObj, key, value) => {
@@ -1567,7 +1568,7 @@ export default function App() {
     >
       <ToastContainer />
       {/* 1. Unified Top Header */}
-      <header className="h-14 bg-white border-b border-slate-200 flex items-center justify-between px-4 z-40 flex-shrink-0">
+      <header ref={builderHeaderRef} className="h-14 bg-white border-b border-slate-200 flex items-center justify-between px-4 z-40 flex-shrink-0">
         {/* Left Section */}
         <div className="flex items-center gap-3">
           <button
@@ -1743,7 +1744,7 @@ export default function App() {
           onDragCancel={handleDragCancel}
         >
           {/* Left Icon Strip Sidebar */}
-          <LeftRail collapsed={isLeftRailCollapsed} onToggle={setIsLeftRailCollapsed} footer="V1.0">
+          <LeftRail collapsed={isLeftRailCollapsed} onToggle={setIsLeftRailCollapsed} footer={`v${(typeof window !== 'undefined' && window.wpvfbSettings?.version) || '3.1.2'}`}>
             <FloatingIcons
               collapsed={isLeftRailCollapsed}
               onSettingsItemClick={(tab) => {
@@ -2170,6 +2171,9 @@ export default function App() {
       {(() => {
         const activeFieldObj = findFieldPath(fields, activeFieldId)?.field || fields.find((f) => f.id === activeFieldId)
         if (!isLogicSidebarOpen || !activeFieldObj) return null
+        const logicTopPx = builderHeaderRef.current
+          ? Math.max(56, Math.round(builderHeaderRef.current.getBoundingClientRect().bottom))
+          : ((typeof document !== 'undefined' && document.getElementById('wpadminbar')?.offsetHeight) || 0) + 56
 
         return (
           <div
@@ -2180,11 +2184,11 @@ export default function App() {
               isLogicClosing ? 'opacity-0 translate-x-4 pointer-events-none' : 'opacity-100 translate-x-0'
             }`}
             style={{
-              top: '56px',
+              top: `${logicTopPx}px`,
               right: isRightSidebarCollapsed ? '0' : '340px',
               width: '600px',
               maxWidth: 'calc(100vw - 360px)',
-              height: 'calc(100vh - 56px)',
+              height: `calc(100vh - ${logicTopPx}px)`,
             }}
           >
             {/* Header */}

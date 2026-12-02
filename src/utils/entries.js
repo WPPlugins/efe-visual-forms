@@ -9,6 +9,8 @@ export const LAYOUT_TYPES = [
 ]
 export const isLayoutType = (type) => LAYOUT_TYPES.includes(type) || Boolean(getFieldType(type)?.noValue)
 
+const NAME_PARTS = ['prefix', 'first', 'middle', 'last', 'suffix']
+
 // Entry values can be strings, choice lists, composite objects (name, address) or lists of rows.
 export const formatEntryValue = (value) => {
   if (value === null || value === undefined) return ''
@@ -17,6 +19,10 @@ export const formatEntryValue = (value) => {
     return value.map(formatEntryValue).filter(Boolean).join(nested ? ' | ' : ', ')
   }
   if (typeof value === 'object') {
+    const keys = Object.keys(value)
+    if (keys.length > 0 && keys.every((k) => NAME_PARTS.includes(k)) && ('first' in value || 'last' in value)) {
+      return NAME_PARTS.map((k) => formatEntryValue(value[k]).trim()).filter(Boolean).join(' ')
+    }
     return Object.entries(value)
       .map(([k, v]) => [k, formatEntryValue(v)])
       .filter(([, v]) => v !== '')

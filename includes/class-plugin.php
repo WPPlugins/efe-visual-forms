@@ -123,6 +123,7 @@ class WPVFB_Plugin {
             apply_filters(
                 'wpvfb_builder_settings',
                 array(
+                    'version'            => WPVFB_VERSION,
                     'apiUrl'             => esc_url_raw( rest_url( WPVFB_API::REST_NAMESPACE ) ),
                     'nonce'              => wp_create_nonce( 'wp_rest' ),
                     'pluginUrl'          => esc_url_raw( WPVFB_PLUGIN_URL ),

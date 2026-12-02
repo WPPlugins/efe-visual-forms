@@ -4,7 +4,7 @@ Tags: contact form, form builder, conditional logic, survey, quiz
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 3.1.1
+Stable tag: 3.1.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -134,6 +134,11 @@ Bundled third-party libraries (served from the plugin, not from a CDN): Font Awe
 
 == Changelog ==
 
+= 3.1.2 =
+* Displayed the live plugin version dynamically in the builder sidebar.
+* Improved compound Name field formatting in the Entries manager and CSV/Excel exports so full names display cleanly.
+* Aligned the Conditional Logic flyout drawer directly below the WordPress admin bar and builder toolbar.
+
 = 3.1.1 =
 * Improved 1:1 visual consistency between the builder canvas and published forms across rich-text paragraphs, multi-select dropdowns, pill choices, consent checkboxes, FAQ accordions, countdown banners, HTML blocks, date dropdowns and name prefix selects.
 * Added smart local serif and monospace fallback font stacks for custom typography with zero external font CDN requests.
@@ -148,6 +153,9 @@ Bundled third-party libraries (served from the plugin, not from a CDN): Font Awe
 * Shortcode output is escaped with an explicit allow-list of form markup.
 
 == Upgrade Notice ==
+
+= 3.1.2 =
+Cleaner full-name formatting in Entries, aligned Conditional Logic drawer below the WordPress admin bar, and dynamic builder version display.
 
 = 3.1.1 =
 Improved 1:1 visual alignment between the live form builder preview and published forms, with local typography fallback stacks and zero external font requests.
